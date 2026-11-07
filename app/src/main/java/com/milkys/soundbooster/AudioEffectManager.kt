@@ -108,6 +108,13 @@ object AudioEffectManager {
     private val _isPersonalizedAdsConsent = MutableStateFlow(false)
     val isPersonalizedAdsConsent: StateFlow<Boolean> = _isPersonalizedAdsConsent
 
+    private val _canRequestAds = MutableStateFlow(true)
+    val canRequestAds: StateFlow<Boolean> = _canRequestAds
+
+    fun setCanRequestAds(enabled: Boolean) {
+        _canRequestAds.value = enabled
+    }
+
     private val _isSliderStepped = MutableStateFlow(true)
     val isSliderStepped: StateFlow<Boolean> = _isSliderStepped
 

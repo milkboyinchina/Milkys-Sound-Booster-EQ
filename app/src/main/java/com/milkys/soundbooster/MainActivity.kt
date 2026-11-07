@@ -152,6 +152,14 @@ class MainActivity : AppCompatActivity() {
                 val mobileAdsClass = Class.forName("com.google.android.gms.ads.MobileAds")
                 val initMethod = mobileAdsClass.getMethod("initialize", Context::class.java)
                 initMethod.invoke(null, this)
+                // UMP consent at startup (Phase 0): update state before ads render where possible.
+                if (AdConsentManager.isUmpAvailable()) {
+                    AdConsentManager.requestConsentInfoUpdate(this) {
+                        val can = AdConsentManager.canRequestAds(this@MainActivity)
+                        AudioEffectManager.setCanRequestAds(can)
+                        AudioEffectManager.setAdConsentStatus(if (can) "GRANTED" else "DENIED")
+                    }
+                }
                 // Test devices in debug builds to avoid invalid traffic.
                 if (BuildConfig.DEBUG) {
                     try {
@@ -564,7 +572,7 @@ fun DashboardScreen(
                         }
 
                         // Native Ad #1 middle - 1 row middle
-                        item {
+                        item(key = "native_ad_1") {
                             NativeAdCard(
                                 cardColor = cardColor,
                                 borderDivider = borderDivider,
@@ -638,7 +646,7 @@ fun DashboardScreen(
                         }
 
                         // Native Ad #2 end - 1 row end
-                        item {
+                        item(key = "native_ad_2") {
                             NativeAdCard(
                                 cardColor = cardColor,
                                 borderDivider = borderDivider,
@@ -2391,9 +2399,10 @@ fun AdaptiveBannerAdCard(
     }
     val isAdsEnabled by AudioEffectManager.isAdsEnabled.collectAsStateWithLifecycle()
     val isPersonalizedConsent by AudioEffectManager.isPersonalizedAdsConsent.collectAsStateWithLifecycle()
+    val canRequestAds by AudioEffectManager.canRequestAds.collectAsStateWithLifecycle()
 
     var adFailed by remember { mutableStateOf(false) }
-    if (!isAdsIncluded || !isAdsEnabled || adFailed) return
+    if (!isAdsIncluded || !isAdsEnabled || !canRequestAds || adFailed) return
 
     Card(
         modifier = modifier
@@ -2588,9 +2597,10 @@ fun NativeAdCard(
     }
     val isAdsEnabled by AudioEffectManager.isAdsEnabled.collectAsStateWithLifecycle()
     val isPersonalizedConsent by AudioEffectManager.isPersonalizedAdsConsent.collectAsStateWithLifecycle()
+    val canRequestAds by AudioEffectManager.canRequestAds.collectAsStateWithLifecycle()
 
     var adFailed by remember { mutableStateOf(false) }
-    if (!isAdsIncluded || !isAdsEnabled || adFailed) return
+    if (!isAdsIncluded || !isAdsEnabled || !canRequestAds || adFailed) return
 
     Card(
         modifier = modifier

@@ -16,8 +16,6 @@ permissions:
   contents: write
   pull-requests: write
   actions: read
-  pages: write
-  id-token: write
 
 jobs:
   # =================================================================
@@ -85,13 +83,26 @@ jobs:
           mkdir -p qc/reports/tests
           if [ -d app/build/reports/tests ]; then cp -r app/build/reports/tests/* qc/reports/tests/ 2>/dev/null || true; fi
           if [ -d app/build/test-results ]; then cp -r app/build/test-results qc/reports/tests/ 2>/dev/null || true; fi
-          ls -R qc/reports/tests 2>/dev/null | head -n 50 || true
+          find qc/reports/tests -type f 2>/dev/null | head -n 50 || true
 
       - name: Run Roborazzi Visual Matrix (blocking)
         run: ./gradlew verifyRoborazziDebug --stacktrace
 
       - name: Run Android Lint
         run: ./gradlew lintDebug --stacktrace
+
+      - name: F-Droid ad-leak check
+        run: |
+          BUILD_TARGET=fdroid INCLUDE_GOOGLE_ADS=false ./gradlew assembleDebug --stacktrace
+          APK=$(ls -t .build-outputs/app-fdroid-debug*.apk | head -1)
+          echo "Checking $APK"
+          if apkanalyzer dex packages --defined-only "$APK" | grep -E '^P .*(com\.google\.android\.gms\.ads|com\.google\.ads\.mediation|com\.google\.android\.ump|com\.applovin|com\.facebook\.ads)'; then
+            echo "::error::Ad SDK classes leaked into F-Droid build"; exit 1
+          fi
+          if apkanalyzer manifest print "$APK" | grep -E 'APPLICATION_ID|applovininitprovider|AudienceNetworkContentProvider|com\.facebook\.sdk\.ApplicationId|com\.applovin\.sdk\.key'; then
+            echo "::error::Ad manifest entries leaked into F-Droid build"; exit 1
+          fi
+          echo "F-Droid ad-leak check: clean"
 
       - name: Copy Lint Reports to qc/reports
         if: always()
@@ -100,7 +111,7 @@ jobs:
           if [ -d app/build/reports ]; then cp -r app/build/reports/lint* qc/reports/lint/ 2>/dev/null || true; fi
           if [ -f app/build/reports/lint-results-debug.html ]; then cp app/build/reports/lint-results-debug.html qc/reports/lint/ 2>/dev/null || true; fi
           if [ -f app/build/reports/lint-results-debug.xml ]; then cp app/build/reports/lint-results-debug.xml qc/reports/lint/ 2>/dev/null || true; fi
-          ls -R qc/reports/lint 2>/dev/null | head -n 30 || true
+          find qc/reports/lint -type f 2>/dev/null | head -n 30 || true
 
       - name: Scan for Hardcoded Secrets (Gitleaks)
         uses: gitleaks/gitleaks-action@v3
@@ -264,44 +275,6 @@ jobs:
             release-assets/*.aab
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-
-  # =================================================================
-  # JOB 3: Publish QC Reports to GitHub Pages (Full + Pages)
-  # =================================================================
-  publish-pages:
-    name: Publish QC Reports to Pages
-    needs: [verify, build-and-release]
-    # Pages must be enabled in repository settings and ENABLE_PAGES=true set as
-    # a repository variable. Until then, QC reports remain available as the
-    # qc-reports workflow artifact, so this optional job stays skipped.
-    if: always() && needs.verify.result == 'success' && github.ref == 'refs/heads/main' && vars.ENABLE_PAGES == 'true'
-    continue-on-error: true
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - name: Checkout Code
-        uses: actions/checkout@v7
-
-      - name: Download QC Reports Artifact
-        uses: actions/download-artifact@v8
-        with:
-          name: qc-reports
-          path: qc/reports
-
-      - name: Setup Pages
-        uses: actions/configure-pages@v6
-
-      - name: Upload Pages Artifact
-        uses: actions/upload-pages-artifact@v5
-        with:
-          path: qc/reports
-
-      - name: Deploy to GitHub Pages
-        id: deployment
-        uses: actions/deploy-pages@v5
 
   # =================================================================
   # JOB 4: Auto-Fix Failures via Google Jules (Triggers on ANY Job Failure)

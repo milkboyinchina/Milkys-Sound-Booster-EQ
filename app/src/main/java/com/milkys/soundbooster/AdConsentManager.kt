@@ -139,4 +139,24 @@ object AdConsentManager {
             Log.d(TAG, "UMP consent reset failed: ${e.message}")
         }
     }
+
+    /**
+     * Returns true if ads (personalized or not) may be requested under the
+     * current consent state. Falls open to true when UMP is unavailable so
+     * non-EEA / no-GMS builds keep serving ads.
+     */
+    fun canRequestAds(activity: Activity): Boolean {
+        if (!isUmpAvailable()) return true
+        return try {
+            val umpClass = Class.forName("com.google.android.ump.UserMessagingPlatform")
+            val consentInfoClass = Class.forName("com.google.android.ump.ConsentInformation")
+            val getConsentInfoMethod = umpClass.getMethod("getConsentInformation", Context::class.java)
+            val consentInformation = getConsentInfoMethod.invoke(null, activity)
+            val method = consentInfoClass.getMethod("canRequestAds")
+            method.invoke(consentInformation) as? Boolean ?: true
+        } catch (e: Exception) {
+            Log.d(TAG, "canRequestAds failed: ${e.message}")
+            true
+        }
+    }
 }
