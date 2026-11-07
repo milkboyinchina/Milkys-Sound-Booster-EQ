@@ -141,4 +141,9 @@
     <string name="update_not_published">No releases found on %1$s yet.</string>
     <string name="update_error">Could not check for updates. Check your connection and try again.</string>
     <string name="about_description">High-fidelity global sound booster and 5-band equalizer for Android.</string>
+
+    <!-- Ads -->
+    <string name="ad_sponsored" translatable="false">SPONSORED AD</string>
+    <string name="ad_banner_title" translatable="false">Adaptive Equalizer Boost</string>
+    <string name="ad_banner_subtitle" translatable="false">Adaptive Equalizer Boost &amp; Audio Tuning</string>
 </resources>

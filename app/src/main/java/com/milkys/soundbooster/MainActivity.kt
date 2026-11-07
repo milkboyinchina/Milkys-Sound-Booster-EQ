@@ -145,16 +145,25 @@ class MainActivity : AppCompatActivity() {
         }
 
         // Initialize Google Mobile Ads SDK via reflection if included in the build
-        val isAdsIncluded = try {
-            BuildConfig.INCLUDE_GOOGLE_ADS.toString().toBoolean()
-        } catch (e: Exception) {
-            false
-        }
+        // Fail-closed: treat any resolution failure as "ads not included".
+        val isAdsIncluded = BuildConfig.INCLUDE_GOOGLE_ADS.toBoolean()
         if (isAdsIncluded) {
             try {
                 val mobileAdsClass = Class.forName("com.google.android.gms.ads.MobileAds")
                 val initMethod = mobileAdsClass.getMethod("initialize", Context::class.java)
                 initMethod.invoke(null, this)
+                // Test devices in debug builds to avoid invalid traffic.
+                if (BuildConfig.DEBUG) {
+                    try {
+                        val rcClass = Class.forName("com.google.android.gms.ads.RequestConfiguration\$Builder")
+                        val builder = rcClass.getDeclaredConstructor().newInstance()
+                        val testDeviceIds = listOf("EMULATOR")
+                        rcClass.getMethod("setTestDeviceIds", List::class.java).invoke(builder, testDeviceIds)
+                        val built = rcClass.getMethod("build").invoke(builder)
+                        val setMethod = mobileAdsClass.getMethod("setRequestConfiguration", Class.forName("com.google.android.gms.ads.RequestConfiguration"))
+                        setMethod.invoke(null, built)
+                    } catch (_: Throwable) {}
+                }
             } catch (e: Exception) {
                 // Safe ignore for F-Droid builds without Google Ads SDK
             }
@@ -288,11 +297,7 @@ fun DashboardScreen(
     }
 
     val isAdsIncluded = remember {
-        try {
-            BuildConfig.INCLUDE_GOOGLE_ADS.toString().toBoolean()
-        } catch (e: Exception) {
-            true
-        }
+        BuildConfig.INCLUDE_GOOGLE_ADS.toBoolean()
     }
     val isAdsEnabled by AudioEffectManager.isAdsEnabled.collectAsStateWithLifecycle()
     val isSliderStepped by AudioEffectManager.isSliderStepped.collectAsStateWithLifecycle()
@@ -2382,16 +2387,13 @@ fun AdaptiveBannerAdCard(
     modifier: Modifier = Modifier
 ) {
     val isAdsIncluded = remember {
-        try {
-            BuildConfig.INCLUDE_GOOGLE_ADS.toString().toBoolean()
-        } catch (e: Exception) {
-            true
-        }
+        BuildConfig.INCLUDE_GOOGLE_ADS.toBoolean()
     }
     val isAdsEnabled by AudioEffectManager.isAdsEnabled.collectAsStateWithLifecycle()
     val isPersonalizedConsent by AudioEffectManager.isPersonalizedAdsConsent.collectAsStateWithLifecycle()
 
-    if (!isAdsIncluded || !isAdsEnabled) return
+    var adFailed by remember { mutableStateOf(false) }
+    if (!isAdsIncluded || !isAdsEnabled || adFailed) return
 
     Card(
         modifier = modifier
@@ -2418,7 +2420,7 @@ fun AdaptiveBannerAdCard(
                     shape = RoundedCornerShape(4.dp)
                 ) {
                     Text(
-                        text = " SPONSORED AD ",
+                        text = " " + stringResource(R.string.ad_sponsored) + " ",
                         color = AppColors.PrimaryAccentDark,
                         fontSize = 10.sp,
                         fontWeight = FontWeight.Bold,
@@ -2427,7 +2429,7 @@ fun AdaptiveBannerAdCard(
                 }
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
-                    text = "Adaptive Equalizer Boost",
+                    text = stringResource(R.string.ad_banner_title),
                     color = textSecondary,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Medium,
@@ -2437,6 +2439,17 @@ fun AdaptiveBannerAdCard(
             }
             AndroidView(
                 modifier = Modifier.fillMaxWidth(),
+                onRelease = { view ->
+                    try {
+                        val fl = view as? android.widget.FrameLayout
+                        fl?.let { parent ->
+                            for (i in 0 until parent.childCount) {
+                                val child = parent.getChildAt(i)
+                                try { child.javaClass.getMethod("destroy").invoke(child) } catch (_: Throwable) {}
+                            }
+                        }
+                    } catch (_: Throwable) {}
+                },
                 factory = { ctx ->
                     val frameLayout = android.widget.FrameLayout(ctx).apply {
                         layoutParams = android.view.ViewGroup.LayoutParams(
@@ -2450,7 +2463,7 @@ fun AdaptiveBannerAdCard(
                         setPadding(12, 10, 12, 10)
                         tag = "banner_fallback"
                         val badge = android.widget.TextView(ctx).apply {
-                            text = " SPONSORED AD "
+                            text = " " + ctx.getString(R.string.ad_sponsored) + " "
                             textSize = 10f
                             setTextColor(android.graphics.Color.parseColor("#D0BCFF"))
                             setTypeface(null, android.graphics.Typeface.BOLD)
@@ -2458,7 +2471,7 @@ fun AdaptiveBannerAdCard(
                             setPadding(8, 4, 8, 4)
                         }
                         val title = android.widget.TextView(ctx).apply {
-                            text = "Adaptive Equalizer Boost & Audio Tuning"
+                            text = ctx.getString(R.string.ad_banner_subtitle)
                             textSize = 12f
                             setTextColor(android.graphics.Color.parseColor("#E6E1E5"))
                             setTypeface(null, android.graphics.Typeface.BOLD)
@@ -2509,7 +2522,8 @@ fun AdaptiveBannerAdCard(
                                 extras
                             )
                         } catch (e: Throwable) {
-                            e.printStackTrace()
+                            DebugLogBridge.v(DebugLogBridge.TAG_ADS, "npa reflection failed: ${e.message}")
+                            adFailed = true
                         }
                     }
                     val adReq = adRequestBuilderClass.getMethod("build").invoke(adReqBuilder)
@@ -2522,9 +2536,21 @@ fun AdaptiveBannerAdCard(
                         val proxy = java.lang.reflect.Proxy.newProxyInstance(
                             adListenerClass.classLoader,
                             arrayOf(adListenerClass),
-                            java.lang.reflect.InvocationHandler { _, method, _ ->
-                                if (method.name == "onAdLoaded") {
-                                    try { frameLayout.removeView(fallbackLayout) } catch (_: Throwable) {}
+                            java.lang.reflect.InvocationHandler { _, method, args ->
+                                when (method.name) {
+                                    "onAdLoaded" -> {
+                                        DebugLogBridge.v(DebugLogBridge.TAG_ADS, "banner loaded unit=${AdUnits.BANNER_ID}")
+                                        try { frameLayout.removeView(fallbackLayout) } catch (_: Throwable) {}
+                                    }
+                                    "onAdFailedToLoad" -> {
+                                        val code = try { args?.get(0)?.javaClass?.getMethod("getCode")?.invoke(args[0]) } catch (_: Throwable) { "?" }
+                                        DebugLogBridge.v(DebugLogBridge.TAG_ADS, "banner failed unit=${AdUnits.BANNER_ID} code=$code")
+                                        adFailed = true
+                                        try { frameLayout.removeAllViews() } catch (_: Throwable) {}
+                                    }
+                                    "onAdImpression" -> {
+                                        DebugLogBridge.v(DebugLogBridge.TAG_ADS, "banner impression unit=${AdUnits.BANNER_ID}")
+                                    }
                                 }
                                 null
                             }
@@ -2532,8 +2558,11 @@ fun AdaptiveBannerAdCard(
                         adViewClass.getMethod("setAdListener", adListenerClass).invoke(adView, proxy)
                     } catch (_: Throwable) {
                     }
-                    adViewClass.getMethod("loadAd", adRequestClass).invoke(adView, adReq)
-                    frameLayout.addView(adView)
+                    // If npa fail-closed already flagged, skip loading entirely.
+                    if (!adFailed) {
+                        adViewClass.getMethod("loadAd", adRequestClass).invoke(adView, adReq)
+                        frameLayout.addView(adView)
+                    }
                 } catch (e: Throwable) {
                     android.util.Log.w("AdaptiveBannerAdCard", "AdView init failed, showing fallback: ${e.message}")
                 }
@@ -2555,16 +2584,13 @@ fun NativeAdCard(
 ) {
     val context = LocalContext.current
     val isAdsIncluded = remember {
-        try {
-            BuildConfig.INCLUDE_GOOGLE_ADS.toString().toBoolean()
-        } catch (e: Exception) {
-            true
-        }
+        BuildConfig.INCLUDE_GOOGLE_ADS.toBoolean()
     }
     val isAdsEnabled by AudioEffectManager.isAdsEnabled.collectAsStateWithLifecycle()
     val isPersonalizedConsent by AudioEffectManager.isPersonalizedAdsConsent.collectAsStateWithLifecycle()
 
-    if (!isAdsIncluded || !isAdsEnabled) return
+    var adFailed by remember { mutableStateOf(false) }
+    if (!isAdsIncluded || !isAdsEnabled || adFailed) return
 
     Card(
         modifier = modifier
@@ -2578,6 +2604,17 @@ fun NativeAdCard(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(16.dp),
+            onRelease = { view ->
+                try {
+                    val fl = view as? android.widget.FrameLayout
+                    fl?.let { parent ->
+                        for (i in 0 until parent.childCount) {
+                            val child = parent.getChildAt(i)
+                            try { child.javaClass.getMethod("destroy").invoke(child) } catch (_: Throwable) {}
+                        }
+                    }
+                } catch (_: Throwable) {}
+            },
             factory = { ctx ->
                 val frameLayout = android.widget.FrameLayout(ctx)
                 try {
@@ -2655,8 +2692,9 @@ fun NativeAdCard(
                             val loadedAd = args[0]
                             try {
                                 nativeAdViewClass.getMethod("setNativeAd", nativeAdClass).invoke(nativeAdView, loadedAd)
+                                DebugLogBridge.v(DebugLogBridge.TAG_ADS, "native setNativeAd OK")
                             } catch (e: Throwable) {
-                                e.printStackTrace()
+                                DebugLogBridge.v(DebugLogBridge.TAG_ADS, "native setNativeAd failed: ${e.message}")
                             }
                         }
                         null
@@ -2668,6 +2706,27 @@ fun NativeAdCard(
                     )
 
                     adLoaderBuilderClass.getMethod("forNativeAd", listenerClass).invoke(builderInstance, proxyListener)
+                    // Failure listener for logging + collapse
+                    try {
+                        val adListenerClass = Class.forName("com.google.android.gms.ads.AdListener")
+                        val failProxy = java.lang.reflect.Proxy.newProxyInstance(
+                            adListenerClass.classLoader,
+                            arrayOf(adListenerClass),
+                            java.lang.reflect.InvocationHandler { _, method, args ->
+                                when (method.name) {
+                                    "onAdFailedToLoad" -> {
+                                        val code = try { args?.get(0)?.javaClass?.getMethod("getCode")?.invoke(args[0]) } catch (_: Throwable) { "?" }
+                                        DebugLogBridge.v(DebugLogBridge.TAG_ADS, "native failed unit=${AdUnits.NATIVE_ID} code=$code")
+                                        adFailed = true
+                                    }
+                                    "onAdLoaded" -> DebugLogBridge.v(DebugLogBridge.TAG_ADS, "native loaded unit=${AdUnits.NATIVE_ID}")
+                                    "onAdImpression" -> DebugLogBridge.v(DebugLogBridge.TAG_ADS, "native impression unit=${AdUnits.NATIVE_ID}")
+                                }
+                                null
+                            }
+                        )
+                        adLoaderBuilderClass.getMethod("withAdListener", adListenerClass).invoke(builderInstance, failProxy)
+                    } catch (_: Throwable) {}
                     val adLoader = adLoaderBuilderClass.getMethod("build").invoke(builderInstance)
 
                     val adReqBuilder = adRequestBuilderClass.getConstructor().newInstance()
@@ -2686,21 +2745,23 @@ fun NativeAdCard(
                                 extras
                             )
                         } catch (e: Throwable) {
-                            e.printStackTrace()
+                            DebugLogBridge.v(DebugLogBridge.TAG_ADS, "npa reflection failed: ${e.message}")
+                            adFailed = true
                         }
                     }
                     val adReq = adRequestBuilderClass.getMethod("build").invoke(adReqBuilder)
 
-                    adLoaderClass.getMethod("loadAd", adRequestClass).invoke(adLoader, adReq)
-
-                    frameLayout.addView(nativeAdView)
+                    if (!adFailed) {
+                        adLoaderClass.getMethod("loadAd", adRequestClass).invoke(adLoader, adReq)
+                        frameLayout.addView(nativeAdView)
+                    }
                 } catch (e: Throwable) {
                     val fallbackView = android.widget.LinearLayout(ctx).apply {
                         orientation = android.widget.LinearLayout.VERTICAL
                         setPadding(12, 12, 12, 12)
 
                         val badge = android.widget.TextView(ctx).apply {
-                            text = " SPONSORED AD "
+                            text = " " + ctx.getString(R.string.ad_sponsored) + " "
                             textSize = 10f
                             setTextColor(android.graphics.Color.parseColor("#D0BCFF"))
                             setTypeface(null, android.graphics.Typeface.BOLD)

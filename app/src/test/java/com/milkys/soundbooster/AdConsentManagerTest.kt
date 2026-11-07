@@ -26,7 +26,7 @@ class AdConsentManagerTest {
     @Before
     fun setUp() {
         AudioEffectManager.setAdConsentStatus("UNKNOWN")
-        AudioEffectManager.setPersonalizedAdsConsent(true)
+        AudioEffectManager.setPersonalizedAdsConsent(false)
     }
 
     @Test
@@ -52,7 +52,7 @@ class AdConsentManagerTest {
     @Test
     fun audioEffectManager_defaultConsentValues() {
         assertEquals("UNKNOWN", AudioEffectManager.adConsentStatus.value)
-        assertEquals(true, AudioEffectManager.isPersonalizedAdsConsent.value)
+        assertEquals(false, AudioEffectManager.isPersonalizedAdsConsent.value)
     }
 
     @Test

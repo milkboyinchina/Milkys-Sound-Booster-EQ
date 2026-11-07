@@ -32,6 +32,7 @@ class PlayConsoleScreenshotsTest {
         AudioEffectManager.init(context)
         AudioEffectManager.setHasSeenOnboarding(true)
         AudioEffectManager.setHearingWarningDisabled(true)
+        AudioEffectManager.setAdsEnabled(false)
     }
 
     private fun getScreenshotPath(filename: String): String {

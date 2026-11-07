@@ -36,6 +36,7 @@ class QcVisualMatrixTest {
     AudioEffectManager.init(ctx)
     AudioEffectManager.setHasSeenOnboarding(true)
     AudioEffectManager.setHearingWarningDisabled(true)
+    AudioEffectManager.setAdsEnabled(false)
   }
 
   @Test

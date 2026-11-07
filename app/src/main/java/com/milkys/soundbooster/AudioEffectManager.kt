@@ -105,7 +105,7 @@ object AudioEffectManager {
     private val _adConsentStatus = MutableStateFlow("UNKNOWN") // "UNKNOWN", "GRANTED", "DENIED"
     val adConsentStatus: StateFlow<String> = _adConsentStatus
 
-    private val _isPersonalizedAdsConsent = MutableStateFlow(true)
+    private val _isPersonalizedAdsConsent = MutableStateFlow(false)
     val isPersonalizedAdsConsent: StateFlow<Boolean> = _isPersonalizedAdsConsent
 
     private val _isSliderStepped = MutableStateFlow(true)
@@ -183,7 +183,7 @@ object AudioEffectManager {
         val floating = prefs.getBoolean(KEY_FLOATING, false)
         val adsEnabled = prefs.getBoolean(KEY_ADS_ENABLED, true)
         val consentStatus = prefs.getString(KEY_AD_CONSENT_STATUS, "UNKNOWN") ?: "UNKNOWN"
-        val personalizedConsent = prefs.getBoolean(KEY_PERSONALIZED_ADS_CONSENT, true)
+        val personalizedConsent = prefs.getBoolean(KEY_PERSONALIZED_ADS_CONSENT, false)
         val sliderStepped = prefs.getBoolean(KEY_SLIDER_STEPPED, true)
         val notifControlsEnabled = prefs.getBoolean(KEY_NOTIF_CONTROLS_ENABLED, true)
         val hasSeenOnboarding = prefs.getBoolean(KEY_HAS_SEEN_ONBOARDING, false)

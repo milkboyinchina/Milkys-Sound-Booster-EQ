@@ -67,6 +67,7 @@
 # 8. GOOGLE PLAY SERVICES & ADMOB
 # ------------------------------------------------------------------------------
 -keep class com.google.android.gms.ads.** { *; }
+-keep class com.google.ads.mediation.admob.AdMobAdapter { *; }
 -dontwarn com.google.android.gms.ads.**
 # UMP consent SDK is driven via reflection (F-Droid builds exclude the dep, so
 # direct calls would break that target) — keep it intact under minify.

@@ -29,6 +29,7 @@ class GreetingScreenshotTest {
     AudioEffectManager.init(context)
     AudioEffectManager.setHasSeenOnboarding(true)
     AudioEffectManager.setHearingWarningDisabled(true)
+    AudioEffectManager.setAdsEnabled(false)
   }
 
   @Test

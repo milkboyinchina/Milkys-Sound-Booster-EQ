@@ -13,6 +13,7 @@ object DebugLogBridge {
     const val TAG_AEM = "AudioEffectManager"
     const val TAG_DASH = "DashboardScreen"
     const val TAG_SVC = "VolumeBoosterService"
+    const val TAG_ADS = "AdSlot"
 
     // Log.v is not mocked in plain JVM unit tests — swallow so unit tests
     // exercise the same call sites as the device without Robolectric.
