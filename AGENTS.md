@@ -1,6 +1,6 @@
-# 🤖 AGENTS.md — Repository Instructions for Autonomous Coding Agents (Google Jules)
+# 🤖 AGENTS.md — Repository Instructions for Autonomous Coding Agents
 
-Welcome to **Milkys Sound Booster & EQ**! This document provides context, setup instructions, architecture principles, build commands, and coding guidelines for **Google Jules** and other AI agents operating within this repository.
+Welcome to **Milkys Sound Booster & EQ**! This document provides context, setup instructions, architecture principles, build commands, and coding guidelines for AI agents operating within this repository.
 
 ---
 
@@ -217,12 +217,14 @@ Secret References: Verify that referenced secrets (e.g., ${{ secrets.SIGNING_KEY
 
 ```
 Milkys-Sound-Booster-EQ/
-├── AGENTS.md                   # This instruction file for Jules & AI agents
+├── .agents/                    # Canonical agent workspace: skills, rules, plan, qc, todo
+│   ├── skills/
+│   ├── plan/
+│   ├── qc/
+│   └── todo/
+├── AGENTS.md                   # This instruction file for AI agents
 ├── qc_plan.md                  # QA & QC master plan (qc/ canon, device matrix, gates, changelogs)
 ├── CHANGELOG.md                # Keep-a-Changelog (root) + qc/changelogs/ per tag
-├── .jules/                     # Jules agent task execution configuration & rules
-│   ├── config.yaml
-│   └── rules.md
 ├── qc/                         # QA & QC evidence root
 │   ├── QC_SUMMARY.md            # human-readable rolling summary (singleton, no datestamp — queue vs log)
 │   ├── reports/{lint,tests,roborazzi,gitleaks}/
@@ -245,11 +247,10 @@ Milkys-Sound-Booster-EQ/
 │   │   └── AndroidManifest.xml # System permissions, service declarations
 │   └── build.gradle.kts
 ├── scripts/                    # Automation scripts for build, environment checks, assets
-│   ├── setup_jules_env.sh      # Automated VM setup script for Jules
 │   ├── build.sh                # Main Linux/macOS build script
 │   └── check_requirements.sh  # System requirements validation script
 ├── howto/                      # Detailed technical documentation guides
-└── .github/workflows/          # CI/CD and Jules GitHub Action automation workflows
+└── .github/workflows/          # CI/CD automation workflows
 ```
 
 ---

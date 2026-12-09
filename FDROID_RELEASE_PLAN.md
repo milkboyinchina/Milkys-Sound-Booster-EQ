@@ -197,14 +197,14 @@ Additional F-Droid-specific checks:
 
 | ID | Task | Owner | Status |
 |---|---|---|---|
-| FD-001 | Conditional google-services plugin | Jules | OPEN |
-| FD-002 | AdMob manifest overlay for playstore only | Jules | OPEN |
-| FD-003 | `.env`-less build defaults | Jules | OPEN |
-| FD-004 | CI fdroid release build step | Jules | OPEN |
-| FD-005 | Remove unused firebase/credentials catalog entries | Jules | OPEN |
+| FD-001 | Conditional google-services plugin | Agent | OPEN |
+| FD-002 | AdMob manifest overlay for playstore only | Agent | OPEN |
+| FD-003 | `.env`-less build defaults | Agent | OPEN |
+| FD-004 | CI fdroid release build step | Agent | OPEN |
+| FD-005 | Remove unused firebase/credentials catalog entries | Agent | OPEN |
 | FD-006 | Create fdroiddata MR using template | Maintainer | OPEN |
 | FD-007 | Fastlane changelog files per versionCode | Maintainer | OPEN |
-| FD-008 | Verify fdroid APK has no proprietary classes | Jules | OPEN |
+| FD-008 | Verify fdroid APK has no proprietary classes | Agent | OPEN |
 
 ---
 

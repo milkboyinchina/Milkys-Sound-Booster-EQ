@@ -1,6 +1,6 @@
 # QC Summary — Latest
 
-> **Last updated:** 2026-10-18 | **VERSION_NAME:** 1.0.4 (`VERSION_CODE` 26101202, `.env:33`) | **Devices:** Redmi Note 8 Pro `hm5xr8gueiz5x4c6` (Android 16 / SDK 36, 1080×2340, 352dpi override, 491dp) + ADVAN TAB A10 `A1013A5320TH000257` (Android 14 / SDK 34, 1280×800, 213dpi, 601dp tablet) | **Env:** JDK 21 (Foojay 1.0.0), AGP 9.1.1, Kotlin 2.0.21, scrcpy 4.1 ephemeral | **CI:** `v*` tag releases + manual artifact builds, `ubuntu-24.04`, Roborazzi blocking, `keystore/release.jks` subfolder, `SKIP_VERSION_BUMP=1` on tags
+> **Last updated:** 2026-12-09 | **VERSION_NAME:** 1.0.4 (`VERSION_CODE` 26101202, `.env:33`) | **Devices:** Redmi Note 8 Pro `hm5xr8gueiz5x4c6` (Android 16 / SDK 36, 1080×2340, 352dpi override, 491dp) + ADVAN TAB A10 `A1013A5320TH000257` (Android 14 / SDK 34, 1280×800, 213dpi, 601dp tablet) | **Env:** JDK 21 (Foojay 1.0.0), AGP 9.1.1, Kotlin 2.0.21, scrcpy 4.1 ephemeral | **CI:** `v*` tag releases + manual artifact builds, `ubuntu-24.04`, Roborazzi blocking, `keystore/release.jks` subfolder, `SKIP_VERSION_BUMP=1` on tags
 > **Source of truth — read top before planning:** This file is the agent queue. `Next Actions` (below) is the ONLY queue to act on. `Run` sections are log history — do not treat as queue. History preserved via `git log --follow qc/QC_SUMMARY.md`. Compare `Last updated` vs `git log --oneline qc/QC_SUMMARY.md` to avoid stale reads.
 
 ---
@@ -11,11 +11,10 @@
 
 | ID | Title | File:line | Severity | Owner | Due | Source |
 |---|---|---|---|---|---|---|
-| CI-001 | Pin GitHub Actions to SHA + add qc-reports/pages upload + Full+Pages artifacts | `.github/workflows/ci-cd.yml:1-200` | High | Jules | 2026-09-06 | CI/CD plan §1 (Full+Pages, pin @v4→SHA) |
-| JULES-001 | Fix setup_jules_env.sh keystore/release.jks subfolder + SKIP_VERSION_BUMP guard + qc dirs | `scripts/setup_jules_env.sh:11-38`, `.jules/config.yaml:14-41`, `.jules/rules.md:27-50` | High | Jules | 2026-09-06 | CI/CD plan §3 keystore subfolder |
-| QC-009 | Re-record Roborazzi 24-combo matrix baseline (verify 0 failures) | `app/src/test/screenshots/`, `qc/reports/roborazzi/` | Medium | Jules | 2026-09-06 | qc_plan.md §5.2 + CI verify blocking |
+| CI-001 | Pin GitHub Actions to SHA + add qc-reports/pages upload + Full+Pages artifacts | `.github/workflows/ci-cd.yml:1-200` | High | Agent | 2026-09-06 | CI/CD plan §1 (Full+Pages, pin @v4→SHA) |
+| QC-009 | Re-record Roborazzi 24-combo matrix baseline (verify 0 failures) | `app/src/test/screenshots/`, `qc/reports/roborazzi/` | Medium | Agent | 2026-09-06 | qc_plan.md §5.2 + CI verify blocking |
 
-*Queue seeded 2026-09-06 per CI/CD fix: all 3 delegated to Jules — `CI-001` already landed in this commit (pin+pages), `JULES-001` + `QC-009` remain OPEN for Jules verification. Previous layout Q7/Q8 validated 00:52; keystore now `keystore/release.jks` via `.env`, bump disabled on `v*` tags. Banner fix + device_prep landed 12:48 (see Run 2026-09-06).*
+*Queue seeded 2026-09-06 per CI/CD fix — `CI-001` already landed in this commit (pin+pages), `QC-009` remains OPEN. 2026-12-09: Google Jules deprecated and removed from repo (workflows, `.jules/`, issue template, `setup_jules_env.sh`, `JULES_API_KEY` secret, `jules` label) — `JULES-001` dropped as obsolete. Previous layout Q7/Q8 validated 00:52; keystore now `keystore/release.jks` via `.env`, bump disabled on `v*` tags. Banner fix + device_prep landed 12:48 (see Run 2026-09-06).*
 
 ---
 
