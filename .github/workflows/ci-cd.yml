@@ -101,6 +101,14 @@ jobs:
       - name: Run Roborazzi Visual Matrix (blocking)
         run: ./gradlew verifyRoborazziDebug --stacktrace
 
+      - name: Copy Unit Test Reports to qc/reports
+        if: always()
+        run: |
+          mkdir -p qc/reports/tests
+          if [ -d app/build/reports/tests ]; then cp -a app/build/reports/tests/. qc/reports/tests/ 2>/dev/null || true; fi
+          if [ -d app/build/test-results ]; then cp -a app/build/test-results qc/reports/tests/ 2>/dev/null || true; fi
+          find qc/reports/tests -type f 2>/dev/null | head -n 50 || true
+
       - name: Run Android Lint
         run: ./gradlew lintDebug --stacktrace
 
