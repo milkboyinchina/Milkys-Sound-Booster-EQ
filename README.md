@@ -22,6 +22,18 @@ A high-fidelity global audio booster and 5-band graphic equalizer designed for A
 
 ---
 
+## 📸 Screenshots
+
+Play Store marketing shots (valid copies of `screenshots/playstore/` live in `assets/screenshots/playstore/` so they render on GitHub):
+
+| | 📱 Phone | 💊 Tablet | 📟 XL Tablet |
+| :--- | :---: | :---: | :---: |
+| **Volume Booster** | ![Volume booster – phone](assets/screenshots/playstore/phone_01_decibel_volume_booster.png) | ![Volume booster – tablet](assets/screenshots/playstore/tab_01_decibel_volume_booster.png) | — |
+| **5-Band EQ & Presets** | ![Equalizer – phone](assets/screenshots/playstore/phone_02_5band_equalizer_presets.png) | ![Equalizer – tablet](assets/screenshots/playstore/tab_02_5band_equalizer_presets.png) | ![Equalizer – XL tablet](assets/screenshots/playstore/xltab_02_5band_equalizer_presets.png) |
+| **Hearing & Speaker Safety** | ![Hearing warning – phone](assets/screenshots/playstore/phone_03_hearing_speaker_warning.png) | ![Hearing warning – tablet](assets/screenshots/playstore/tab_03_hearing_speaker_warning.png) | ![Hearing warning – XL tablet](assets/screenshots/playstore/xltab_03_hearing_speaker_warning.png) |
+
+---
+
 ## 🛠️ Engineering Highlights
 
 - **Safety-first DSP**: Volume amplification hard-capped at 200% (+15 dB); hearing/speaker-damage warnings surfaced in UI.
