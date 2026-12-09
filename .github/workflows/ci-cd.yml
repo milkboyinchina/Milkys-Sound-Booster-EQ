@@ -92,7 +92,16 @@ jobs:
           exit 1
 
       - name: Run Unit Tests
-        run: ./gradlew testDebugUnitTest --stacktrace
+        run: |
+          for attempt in 1 2 3; do
+            if ./gradlew testDebugUnitTest --stacktrace; then
+              exit 0
+            fi
+            echo "::warning title=Unit tests failed::Attempt ${attempt}/3 failed (often a transient Robolectric SDK download); retrying in 20s."
+            sleep 20
+          done
+          echo "::error title=Unit tests failed::testDebugUnitTest did not pass after 3 attempts."
+          exit 1
 
       - name: Prepare QC report dirs
         if: always()

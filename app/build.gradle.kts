@@ -182,7 +182,20 @@ android {
     buildConfig = true
     resValues = true
   }
-  testOptions { unitTests { isIncludeAndroidResources = true } }
+  testOptions {
+    unitTests {
+      isIncludeAndroidResources = true
+      all {
+        // Robolectric downloads its android-all jars from Maven Central at test
+        // runtime. On CI, use the official Google mirror to dodge rate limits,
+        // and keep the ~/.m2 cache warm (see .github/workflows/ci-cd.yml).
+        if (System.getenv("CI") != null) {
+          it.systemProperty("robolectric.dependency.repo.url", "https://maven-central.storage-download.googleapis.com/maven2")
+          it.systemProperty("robolectric.dependency.repo.id", "central")
+        }
+      }
+    }
+  }
 }
 
 // Merge the AdMob APPLICATION_ID meta-data only for ad-enabled builds so the
