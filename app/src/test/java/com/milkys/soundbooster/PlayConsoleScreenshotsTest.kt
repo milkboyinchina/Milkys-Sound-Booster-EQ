@@ -9,6 +9,7 @@ import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import com.github.takahirom.roborazzi.RobolectricDeviceQualifiers
 import com.github.takahirom.roborazzi.captureRoboImage
+import org.junit.Assume
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -27,6 +28,14 @@ class PlayConsoleScreenshotsTest {
 
     @Before
     fun setUp() {
+        // Play Console screenshots are generated marketing assets
+        // (recordRoborazziDebug), not a visual-regression gate: their pixels
+        // depend on the machine's rendering stack. The blocking gate is the
+        // QcVisualMatrixTest matrix. Skip here when running in verify mode.
+        Assume.assumeFalse(
+            "Play Console screenshots are verified by the visual matrix; regenerate with recordRoborazziDebug",
+            System.getProperty("roborazzi.test.verify") == "true",
+        )
         val context = ApplicationProvider.getApplicationContext<Context>()
         AudioEffectManager.resetInitForTest()
         AudioEffectManager.init(context)
