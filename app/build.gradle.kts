@@ -185,6 +185,16 @@ android {
   testOptions { unitTests { isIncludeAndroidResources = true } }
 }
 
+// Merge the AdMob APPLICATION_ID meta-data only for ad-enabled builds so the
+// F-Droid APK stays free of ad SDK manifest entries (enforced by CI).
+androidComponents {
+  onVariants { variant ->
+    if (envIncludeGoogleAds) {
+      variant.sources.manifests?.addStaticManifestFile("src/ads/AndroidManifest.xml")
+    }
+  }
+}
+
 // Configure the Secrets Gradle Plugin to use .env and .env.example files
 // to match the convention used in Web projects.
 secrets {

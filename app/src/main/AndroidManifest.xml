@@ -65,10 +65,8 @@
             </intent-filter>
         </service>
 
-        <!-- Google AdMob Metadata -->
-        <meta-data
-            android:name="com.google.android.gms.ads.APPLICATION_ID"
-            android:value="@string/admob_app_id" />
+        <!-- Google AdMob Metadata is merged from src/ads/AndroidManifest.xml
+             only when INCLUDE_GOOGLE_ADS=true (see app/build.gradle.kts). -->
 
         <!-- DEBUG-only command bridge (single action, exported=true so adb shell can deliver; gated by BuildConfig.DEBUG in code, no-op in release) -->
         <receiver

@@ -70,6 +70,19 @@ jobs:
       - name: Verify Prerequisites
         run: ./scripts/check_requirements.sh
 
+      - name: Resolve Gradle Configuration (retry transient network failures)
+        run: |
+          for attempt in 1 2 3; do
+            if ./gradlew help --stacktrace; then
+              echo "Gradle configuration resolved on attempt ${attempt}."
+              exit 0
+            fi
+            echo "::warning title=Gradle configuration failed::Attempt ${attempt}/3 could not resolve plugins/dependencies; retrying in 15s."
+            sleep 15
+          done
+          echo "::error title=Gradle configuration failed::Could not resolve Gradle plugins/dependencies after 3 attempts."
+          exit 1
+
       - name: Run Unit Tests
         run: ./gradlew testDebugUnitTest --stacktrace
 
@@ -81,8 +94,8 @@ jobs:
         if: always()
         run: |
           mkdir -p qc/reports/tests
-          if [ -d app/build/reports/tests ]; then cp -r app/build/reports/tests/* qc/reports/tests/ 2>/dev/null || true; fi
-          if [ -d app/build/test-results ]; then cp -r app/build/test-results qc/reports/tests/ 2>/dev/null || true; fi
+          if [ -d app/build/reports/tests ]; then cp -a app/build/reports/tests/. qc/reports/tests/ 2>/dev/null || true; fi
+          if [ -d app/build/test-results ]; then cp -a app/build/test-results qc/reports/tests/ 2>/dev/null || true; fi
           find qc/reports/tests -type f 2>/dev/null | head -n 50 || true
 
       - name: Run Roborazzi Visual Matrix (blocking)
@@ -91,15 +104,41 @@ jobs:
       - name: Run Android Lint
         run: ./gradlew lintDebug --stacktrace
 
+      - name: Generate Ephemeral Debug Keystore
+        run: |
+          if [ ! -f debug.keystore ]; then
+            keytool -genkeypair -noprompt \
+              -keystore debug.keystore \
+              -storepass android \
+              -alias androiddebugkey \
+              -keypass android \
+              -keyalg RSA \
+              -keysize 2048 \
+              -validity 10000 \
+              -dname "CN=Android Debug,O=Android,C=US"
+          fi
+
       - name: F-Droid ad-leak check
         run: |
           BUILD_TARGET=fdroid INCLUDE_GOOGLE_ADS=false ./gradlew assembleDebug --stacktrace
-          APK=$(ls -t .build-outputs/app-fdroid-debug*.apk | head -1)
-          echo "Checking $APK"
-          if apkanalyzer dex packages --defined-only "$APK" | grep -E '^P .*(com\.google\.android\.gms\.ads|com\.google\.ads\.mediation|com\.google\.android\.ump|com\.applovin|com\.facebook\.ads)'; then
+          APK=$(find app/build/outputs/apk/debug -name '*.apk' -print -quit)
+          if [ -z "$APK" ]; then
+            echo "::error title=Missing APK::F-Droid debug APK was not produced."
+            exit 1
+          fi
+          APKANALYZER="$(command -v apkanalyzer || true)"
+          if [ -z "$APKANALYZER" ] && [ -n "${ANDROID_HOME:-}" ] && [ -x "${ANDROID_HOME}/cmdline-tools/latest/bin/apkanalyzer" ]; then
+            APKANALYZER="${ANDROID_HOME}/cmdline-tools/latest/bin/apkanalyzer"
+          fi
+          if [ -z "$APKANALYZER" ]; then
+            echo "::error title=Missing apkanalyzer::Android SDK command-line tools are not on PATH."
+            exit 1
+          fi
+          echo "Checking $APK with $APKANALYZER"
+          if "$APKANALYZER" dex packages --defined-only "$APK" | grep -E '^P .*(com\.google\.android\.gms\.ads|com\.google\.ads\.mediation|com\.google\.android\.ump|com\.applovin|com\.facebook\.ads)'; then
             echo "::error::Ad SDK classes leaked into F-Droid build"; exit 1
           fi
-          if apkanalyzer manifest print "$APK" | grep -E 'APPLICATION_ID|applovininitprovider|AudienceNetworkContentProvider|com\.facebook\.sdk\.ApplicationId|com\.applovin\.sdk\.key'; then
+          if "$APKANALYZER" manifest print "$APK" | grep -E 'APPLICATION_ID|applovininitprovider|AudienceNetworkContentProvider|com\.facebook\.sdk\.ApplicationId|com\.applovin\.sdk\.key'; then
             echo "::error::Ad manifest entries leaked into F-Droid build"; exit 1
           fi
           echo "F-Droid ad-leak check: clean"
@@ -108,7 +147,7 @@ jobs:
         if: always()
         run: |
           mkdir -p qc/reports/lint
-          if [ -d app/build/reports ]; then cp -r app/build/reports/lint* qc/reports/lint/ 2>/dev/null || true; fi
+          if [ -d app/build/reports ]; then find app/build/reports -maxdepth 1 -name 'lint*' -exec cp -a {} qc/reports/lint/ \; 2>/dev/null || true; fi
           if [ -f app/build/reports/lint-results-debug.html ]; then cp app/build/reports/lint-results-debug.html qc/reports/lint/ 2>/dev/null || true; fi
           if [ -f app/build/reports/lint-results-debug.xml ]; then cp app/build/reports/lint-results-debug.xml qc/reports/lint/ 2>/dev/null || true; fi
           find qc/reports/lint -type f 2>/dev/null | head -n 30 || true
@@ -225,7 +264,8 @@ jobs:
 
       - name: Build Release Binaries
         env:
-          KEYSTORE_PATH: keystore/release.jks
+          # KEYSTORE_PATH intentionally not overridden here: the .env value set
+          # by the "Decode Keystore" step above is the single source of truth.
           STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
